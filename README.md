@@ -1,6 +1,6 @@
 # Kernel-Eye
 
-[![Integration Tests](https://github.com/Githubdiaries/Kernel-Eye/actions/workflows/ci.yml/badge.svg)](https://github.com/Githubdiaries/Kernel-Eye/actions/workflows/ci.yml)
+![Kernel-Eye Dashboard](./dashboard-preview.png)(https://github.com/Githubdiaries/Kernel-Eye/actions/workflows/ci.yml)
 
 A Docker Compose-based infrastructure monitoring prototype for exploring Prometheus, Node Exporter and Grafana. The included dashboard contains PromQL queries for CPU and memory utilization.
 
