@@ -1,78 +1,61 @@
-# System Performance Monitoring Dashboard
+# Kernel-Eye
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-![Grafana](https://img.shields.io/badge/Grafana-%23FF4D4F.svg?logo=grafana&logoColor=white)
-![Prometheus](https://img.shields.io/badge/Prometheus-E6522C.svg?logo=prometheus&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-2496ED.svg?logo=docker&logoColor=white)
+A Docker Compose-based infrastructure monitoring prototype for exploring Prometheus, Node Exporter and Grafana. The included dashboard contains PromQL queries for CPU and memory utilization.
 
-**A clean, one-command system monitoring stack with beautiful Grafana dashboards.**
+## Stack
 
-Built for DevOps learners, developers, and small teams who want real monitoring without complexity.
+- Docker Compose — service orchestration
+- Node Exporter — system metrics
+- Prometheus — metric scraping and storage
+- Grafana — visualization
 
-### Why This Repo?
-- Solves the common pain: "I want to learn Grafana properly but everything is broken or ugly"
-- Fully working out-of-the-box (not just a dashboard JSON)
-- Modern, professional Grafana panels with proper thresholds and dark theme
-- Zero-config Prometheus + Node Exporter setup
-- Easy to extend with alerts, more metrics, or multi-node
+## Local setup
 
-
-### Features
-- Real-time CPU, Memory, Disk, Load, and Network metrics
-- Color-coded thresholds (green/yellow/red) for quick insights
-- Smooth time-series visualizations
-- Fully containerized with Docker Compose
-- Clean, exportable `dashboard.json`
-
-### Tech Stack
-- **Grafana** (latest) — Beautiful dashboards
-- **Prometheus** — Metrics collection
-- **Node Exporter** — Host system metrics
-- **Docker + Docker Compose** — One-command deployment
-
-### Quick Start (Local)
+Prerequisites: Docker Engine and Docker Compose v2. The exporter is intended for a Linux environment; Docker Desktop may expose metrics from its Linux VM rather than the native host.
 
 ```bash
-git clone https://github.com/Githubdiaries/system-monitoring-dashboard.git
-cd system-monitoring-dashboard
+git clone https://github.com/Githubdiaries/Kernel-Eye.git
+cd Kernel-Eye
 docker compose up -d
-```
-### Setup in Grafana:
-```bash 
-Open http://localhost:3000 (default: admin / admin)
-Add Prometheus data source → URL: http://prometheus:9090
-Import dashboard → Upload dashboard.json
-Done — production-grade monitoring ready.
-
-
+docker compose ps
 ```
 
-### 📁 Project Structure
+1. Open Prometheus at http://localhost:9090/targets and check that the node-exporter target is UP.
+2. Open Grafana at http://localhost:3000 and sign in using the initial default credentials (admin/admin); change the password.
+3. Add a Prometheus datasource with URL `http://prometheus:9090`.
+4. Import `dashboard.json`. Edit both panels and select the newly configured datasource, replacing any stale datasource references.
+5. Select a relative time range such as Last 15 minutes and allow sufficient time for metric collection. Check that both panels return data.
 
-```bash
-system-monitoring-dashboard/
-├── docker-compose.yml          # Everything in one file
-├── prometheus.yml              # Ready scrape config
-├── dashboard.json              # Professional Grafana dashboard
-├── screenshots/                # Visual proof
-├── README.md
-└── LICENSE
+Stop the stack with `docker compose down`.
+
+## Current scope and limitations
+
+- CPU and memory queries are included; disk, network and load dashboards are not implemented.
+- Grafana configuration and dashboard import are manual.
+- The current exporter configuration does not guarantee complete host-level metrics.
+- Container image versions are not pinned. Fresh deployment and end-to-end metric accuracy have not been independently verified.
+- Published ports and default configuration are intended only for a trusted local development environment, not public exposure or production use.
+- No automated tests or alerting rules are included.
+
+## Repository structure
+
+```text
+Kernel-Eye/
+├── docker-compose.yml
+├── prometheus.yml
+├── dashboard.json
+└── README.md
 ```
-### Proof of Work
 
-<img width="1459" height="779" alt="Screenshot 2026-04-14 181108" src="https://github.com/user-attachments/assets/5d783190-bd04-4ea0-bde7-1a9eb86f0ac8" />
+## Prototype demonstration
 
- 
-### Future Improvements (Roadmap)
+The following historical screenshot was included during initial development. It does not establish reproducibility of the current configuration.
 
-* Built-in alerting rules (CPU > 80% → Slack/email)
-* Disk I/O + detailed Network panels
-* Multi-node / Docker container monitoring
-* Loki + Promtail for logs (full observability stack)
-* Detailed setup guides for production
+![Historical Grafana screenshot](https://github.com/user-attachments/assets/5d783190-bd04-4ea0-bde7-1a9eb86f0ac8)
 
-### Contributing
-* PRs welcome! Open an issue first for major changes. See `CONTRIBUTING.md` .
+## Planned improvements
 
-
-
+- Configure host metric access and verify metric accuracy.
+- Provision Grafana datasources and dashboards automatically.
+- Pin tested container versions and restrict service exposure.
+- Add deployment smoke tests and optional disk, network and load panels.
