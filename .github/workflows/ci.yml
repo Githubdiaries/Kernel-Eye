@@ -1,0 +1,73 @@
+name: Kernel-Eye Integration Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integration-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Docker Compose
+        run: docker compose config -q
+
+      - name: Start monitoring stack
+        run: docker compose up -d
+
+      - name: Wait for services
+        run: |
+          curl --fail --retry 30 --retry-delay 5 --retry-all-errors http://localhost:9090/-/ready
+          curl --fail --retry 30 --retry-delay 5 --retry-all-errors http://localhost:3000/api/health
+
+      - name: Verify Prometheus targets
+        run: |
+          sleep 30
+          curl -fsS http://localhost:9090/api/v1/targets | jq -e '
+            .data.activeTargets |
+            any(.labels.job == "prometheus" and .health == "up")
+            and
+            any(.labels.job == "node-exporter" and .health == "up")
+          '
+
+      - name: Verify CPU metrics
+        run: |
+          curl -fsSG http://localhost:9090/api/v1/query \
+            --data-urlencode 'query=100-(avg by(instance)(rate(node_cpu_seconds_total{mode="idle"}[5m]))*100)' |
+            jq -e '.status == "success" and (.data.result | length > 0)'
+
+      - name: Verify memory metrics
+        run: |
+          curl -fsSG http://localhost:9090/api/v1/query \
+            --data-urlencode 'query=(node_memory_MemTotal_bytes-node_memory_MemAvailable_bytes)/node_memory_MemTotal_bytes*100' |
+            jq -e '.status == "success" and (.data.result | length > 0)'
+
+      - name: Verify Grafana datasource
+        run: |
+          curl -fsS -u admin:admin \
+            http://localhost:3000/api/datasources/uid/prometheus/health |
+            jq -e '.status == "OK"'
+
+      - name: Verify dashboard provisioning
+        run: |
+          curl -fsS -u admin:admin \
+            'http://localhost:3000/api/search?type=dash-db' |
+            jq -e 'any(.title == "System Performance Monitoring")'
+
+      - name: Collect logs on failure
+        if: failure()
+        run: docker compose logs
+
+      - name: Cleanup
+        if: always()
+        run: docker compose down -v
